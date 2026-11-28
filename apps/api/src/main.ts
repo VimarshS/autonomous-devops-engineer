@@ -15,9 +15,7 @@ async function bootstrap() {
     const { execSync } = await import('child_process');
 
     try {
-      execSync('npx prisma migrate deploy', {
-        stdio: 'inherit',
-      });
+      execSync('npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma', { stdio: 'inherit' });
       console.log('Migrations complete');
     } catch (e) {
       console.error('Migration failed:', e);
