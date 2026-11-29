@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 
-import { tokenStorage } from '../lib/auth-client';
 
 interface AuthUser {
   id: string;
