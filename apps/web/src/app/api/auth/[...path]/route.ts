@@ -2,13 +2,28 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001';
 
+// Headers that must not be copied between requests/responses
+const SKIP_REQUEST_HEADERS = new Set([
+  'host',
+  'connection',
+  'content-length',
+  'accept-encoding',
+  'transfer-encoding',
+]);
+const SKIP_RESPONSE_HEADERS = new Set([
+  'content-encoding',
+  'content-length',
+  'transfer-encoding',
+  'connection',
+]);
+
 async function handler(req: NextRequest) {
   const path = req.nextUrl.pathname.replace('/api/auth', '');
   const url = `${API_URL}/api/v1/auth${path}${req.nextUrl.search}`;
 
   const headers = new Headers();
   req.headers.forEach((value, key) => {
-    if (key !== 'host') {
+    if (!SKIP_REQUEST_HEADERS.has(key.toLowerCase())) {
       headers.set(key, value);
     }
   });
@@ -17,27 +32,30 @@ async function handler(req: NextRequest) {
     const response = await fetch(url, {
       method: req.method,
       headers,
-      body: req.method !== 'GET' && req.method !== 'HEAD'
-        ? await req.text()
-        : undefined,
+      body:
+        req.method !== 'GET' && req.method !== 'HEAD'
+          ? await req.text()
+          : undefined,
+      redirect: 'manual',
     });
 
     const responseBody = await response.text();
 
     const responseHeaders = new Headers();
     response.headers.forEach((value, key) => {
-      if (key.toLowerCase() === 'set-cookie') {
+      const lower = key.toLowerCase();
+      if (SKIP_RESPONSE_HEADERS.has(lower)) return;
+      if (lower === 'set-cookie') {
         responseHeaders.append(key, value);
       } else {
         responseHeaders.set(key, value);
       }
     });
 
-    // On sign-out, explicitly clear the cookie
     if (path.includes('sign-out')) {
       responseHeaders.append(
         'Set-Cookie',
-        'better-auth.session_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
+        'better-auth.session_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
       );
     }
 

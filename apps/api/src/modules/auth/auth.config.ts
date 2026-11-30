@@ -14,9 +14,10 @@ export function createAuthConfig(db: DatabaseService) {
     secret: process.env['BETTER_AUTH_SECRET'],
 
     trustedOrigins: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-    ],
+  process.env['FRONTEND_URL'] ?? 'http://localhost:3000',
+  'http://localhost:3000',
+  'http://localhost:3001',
+],
 
     emailAndPassword: {
       enabled: true,
@@ -40,7 +41,7 @@ export function createAuthConfig(db: DatabaseService) {
     },
 
     advanced: {
-      useSecureCookies: process.env['NODE_ENV'] === 'production',
+      useSecureCookies: false,
     },
   });
 }
